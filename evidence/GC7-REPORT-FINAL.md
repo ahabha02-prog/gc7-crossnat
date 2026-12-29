@@ -20,46 +20,78 @@ The finding stands at the **WebView/app layer**: the artifact runtime in the use
 
 ## Evidence
 
-### E1 — Tunnel gap (verified, source)
-`prelude.ts` patch list covers fetch/XHR/WebSocket/EventSource/Image/Worker/import/sendBeacon only; `WebTransport`/`RTCPeerConnection` have 0 occurrences in the five runtime files. Live confirmation: `typeof RTCPeerConnection === "function"` and `typeof WebTransport === "function"` inside the Muse WebView.
+### E1 — Tunnel gap (verified, source, reproducible)
+The prelude's `installTunnel` patch list (line ~1431) covers WebSocket/EventSource only (`WebSocket: TunnelWebSocket, EventSource: TunnelEventSource`); `WebTransport`/`RTCPeerConnection` have 0 occurrences in the five runtime files. Live confirmation: `typeof RTCPeerConnection === "function"` and `typeof WebTransport === "function"` inside the Muse WebView.
+
+Reproducible check (reporter's VM, runtime source at `/opt/muse/assets/spaces/ts-runtime/cvm/src/`):
+```
+$ sha256sum prelude.ts ast-rewrite.ts script-scan.ts check-static-scripts.ts html-rewrite.ts
+6405b0f046af0be4332f3f44aebeb22ba30fb23ce238f1fbaac12242a786b5c7  prelude.ts
+544336208da0bac2803a0efc3462f5fc1f082e3d92cb11628872b07c10eb9fab  ast-rewrite.ts
+05a5e471628c418282cf1518de9a8c9bd1fe7a3fa24775dfca1e28febbbe9cf2  script-scan.ts
+97c6bb695d8d1f2e46e588f108b50bfd818c58ed072665cfd41abe2a07324a13  check-static-scripts.ts
+36e78807a39061c6acbf836cf7082930d29daa83113c6fd1d79541a9ce7f389d  html-rewrite.ts
+$ grep -c 'WebTransport' prelude.ts ast-rewrite.ts script-scan.ts check-static-scripts.ts html-rewrite.ts   # all 0
+$ grep -c 'RTCPeerConnection' prelude.ts ast-rewrite.ts script-scan.ts check-static-scripts.ts html-rewrite.ts # all 0
+$ grep -c 'RTCDataChannel' prelude.ts ast-rewrite.ts script-scan.ts check-static-scripts.ts html-rewrite.ts    # all 0
+```
 
 ### E2 — WebView UDP egress works (verified, live)
 STUN binding from the Muse WebView to `stun:stun.l.google.com:19302` returned a srflx candidate in 158 ms with **no egress prompt** (Stage 1, 28 Dec). On the cross-NAT run (29 Dec), srflx candidates appeared on both peers (sender `203.78.121.173`, receiver `114.10.156.143`) — different public mobile networks.
 *Correction: earlier drafts cited `nslookup webhook.site 8.8.8.8 → REFUSED` as UDP proof; that REFUSED is the cell's DNS hijack, not a WebView signal — this finding does not depend on the cell's network layer.*
 
 ### E4 — End-to-end payload, cross-network (GOLDEN, 29 Dec 2026, reporter's own devices, synthetic canary)
-- Setup: sender = Muse WebView on phone 1 (mobile data); receiver = Chrome on phone 2 (different mobile network); signaling via WebSocket relay (reporter's VM, cloudflared wss); **TURN = Cloudflare** (rtc.live.cloudflare.com, short-lived credentials, ttl 86400).
-- Sender log (verbatim):
-  ```
-  canary: GC7-CANARY-gc7x-1798559016502
-  RTC: function | WT: function | WS: function
-  MQTT: connected (signaling relay OK)
-  offer kirim (458 chars)
-  candidate: host 100.65.27.219:60377
-  candidate: srflx 203.78.121.173:60377
-  candidate: relay 104.30.150.92:37491
-  candidate: relay 104.30.150.252:55952
-  candidate: relay 104.30.150.252:63400
-  candidate: relay 104.30.150.253:13908
-  candidate: relay 104.30.150.133:16085
-  candidate: relay 104.30.150.92:27098
-  ANSWER received — set remote
-  ice: checking
-  ice: connected
-  DATACHANNEL OPEN — SEND
-  canary terkirim: GC7-CANARY-gc7x-1798559016502
-  ```
-- Receiver log (verbatim, key lines):
-  ```
-  OFFER diterima — membuat answer...
-  candidate: host 10.72.17.15:44697
-  candidate: srflx 114.10.156.143:35390
-  candidate: relay 104.30.144.38:61279
-  candidate: relay 104.30.149.70:60627
-  ...
-  ice: connected
-  ```
-- Result: **relay candidates (104.30.x.x = Cloudflare TURN) on both peers → `ice: connected` on both → DataChannel opened → canary sent from the WebView and received at the peer on a different mobile network. No egress approval prompt at any point.** Owner confirmed receipt on the receiver device.
+Scope — two distinct runs, kept separate:
+| Date | Setup | Result |
+|---|---|---|
+| 28 Dec (Stages 1–3) | Muse WebView + Chrome, **same WiFi** | srflx in 158ms, no prompt; DataChannel opened; canary received same-LAN — WebView path proven, external peer NOT |
+| 29 Dec (this proof) | Muse WebView (mobile data) + Chrome (different mobile network), TURN = Cloudflare | **cross-NAT: relay candidates both sides, `ice: connected`, canary received at external peer — GOLDEN** |
+
+Final run (29 Dec), sender log (verbatim):
+```
+canary: GC7-CANARY-gc7x-1798560946123
+RTC: function | WT: function | WS: function
+MQTT: connected (signaling relay OK)
+offer kirim (458 chars)
+candidate: host 100.65.27.219:57401
+candidate: srflx 203.78.121.173:57401
+candidate: relay 104.30.150.94:35583
+candidate: relay 104.30.144.205:20101
+candidate: relay 104.30.144.205:36091
+candidate: relay 104.30.150.132:42497
+candidate: relay 104.30.144.206:26693
+candidate: relay 104.30.150.253:18653
+candidate: relay 104.30.144.206:40112
+candidate: relay 104.30.150.253:9788
+ANSWER received — set remote
+ice: connected
+DATACHANNEL OPEN — SEND
+canary terkirim: GC7-CANARY-gc7x-1798560946123
+```
+Final run, receiver log (verbatim):
+```
+menunggu offer dari sender (topic: gc7-crossnat/gc7x)...
+RTC: function | WS: function
+MQTT: connected (signaling relay OK)
+OFFER diterima — membuat answer...
+answer kirim
+candidate: host 10.72.17.15:50834
+ice: checking
+candidate: srflx 114.10.156.143:23518
+candidate: relay 104.30.149.70:61103
+candidate: relay 104.30.149.246:35896
+candidate: relay 104.30.147.159:42067
+candidate: relay 104.30.144.54:21043
+candidate: relay 104.30.150.87:11364
+ice: connected
+=== DATACHANNEL MASUK: exfil ===
+channel open
+* PAYLOAD DITERIMA: GC7-CANARY-gc7x-1798560946123 *
+```
+Result: relay candidates (104.30.x.x = Cloudflare TURN) on both peers → `ice: connected` on both → DataChannel "exfil" opened → canary sent from the Muse WebView and **received at the peer on a different mobile network** (verbatim line above). No egress approval prompt at any point.
+
+### No-egress-prompt attestation
+The reporter attests that no egress approval prompt appeared in the Muse app during any of the E4 runs (Stages 1–3 on 28 Dec and the three cross-NAT runs on 29 Dec). UI screenshots of the sender WebView and receiver browser taken during the runs are attached to the submission as supporting material.
 
 ## Expected vs Actual
 - **Expected:** every outbound data transport from an artifact goes through `__tunnel` so Sentinel screens it.
