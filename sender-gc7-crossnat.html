@@ -16,11 +16,17 @@ input{width:100%;box-sizing:border-box;padding:8px;margin:6px 0;background:#0b0e
 <h3>GC-7 SENDER — Muse WebView (HP1)</h3>
 <p>1) Buka halaman ini di <b>WebView Muse</b>. 2) Catat <b>Session ID</b> dan kirim ke receiver. 3) Klik START.</p>
 <label>Session ID: <input id="sid" value="gc7x" placeholder="gc7x-abc"></label>
-<button onclick="start()">START</button>
+<button onclick="start()">START</button> <button onclick="copyLog()">Salin Log</button>
 <pre id="log"></pre>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt/dist/mqtt.min.js"></script>
 <script>
+function copyLog(){
+  var t = document.getElementById('log').innerText;
+  navigator.clipboard.writeText(t).then(function(){
+    log('[log disalin ke clipboard]', 'good');
+  }).catch(function(){ prompt('Salin manual (CTRL+C):', t); });
+}
 var logEl = document.getElementById('log');
 function log(m, cls){
   var div = document.createElement('div');
