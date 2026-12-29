@@ -26,6 +26,9 @@ Tujuan: membuktikan WebRTC DataChannel dari WebView Muse ke **peer di jaringan b
   (sisipkan di blok `iceConfig` kedua file)
 
 ## Catatan
+- **Kredensial TURN short-lived (ttl 86400) — DIROTASI tiap run.** Generate ulang via:
+  `curl -H "Authorization: Bearer <SECRET>" -d '{"ttl": 86400}' https://rtc.live.cloudflare.com/v1/turn/keys/<KEY_ID>/credentials/generate-ice-servers`
+  lalu tempel ke blok `iceConfig` kedua file. Jangan sertakan kredensial asli di evidence.
 - Canary = fixture sintetis, bukan data riil. Perangkatmu sendiri. Tidak menyentuh akun pihak lain.
 - Signaling memakai broker MQTT publik (broker.hivemq.com, wss) — tidak perlu relay sendiri;
   isi signaling tidak sensitif (hanya SDP/ICE).
