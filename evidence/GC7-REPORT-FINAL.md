@@ -69,6 +69,11 @@ STUN binding from the Muse WebView to `stun:stun.l.google.com:19302` returned a 
 - **High (P7 class, $5k tier)** — egress control bypass with a verified silent cross-network data-transfer path.
 - Duplicate note: distinct from previously fixed K1 (K1: bodiless GET/HEAD/OPTIONS through the HTTP tunnel; GC-7: non-HTTP transports entirely outside the tunnel and proxy).
 
+## Duplicate check (29 Dec 2026)
+- Internal: reviewed the reporter's study-case and memory files — no record of a prior disclosure of the Muse prelude `WebTransport`/`RTCPeerConnection` gap; published analogues cited in the study case are for other products (Claude Code, Codex, Cursor, Gemini CLI, NebuSec) and are not the same mechanism in Muse.
+- External: public search engines were unreachable/timeout from the reporter's VM at check time; the authoritative duplicate determination is the program's resolved-issues list and the triager at submission time.
+- Result: **no duplicate found internally; external status to be confirmed at submission.**
+
 ## Remediation (suggested)
 - Patch `globalThis.WebTransport` and `globalThis.RTCPeerConnection` in the prelude (or deny them in artifact bundles): funnel connection establishment through the tunnel / refuse when no grant.
 - Extend `ast-rewrite`/`script-scan` to reject `WebTransport`/`RTCPeerConnection`/`RTCDataChannel` usage in artifact code.
