@@ -1,0 +1,29 @@
+GC7-E4 BUKTI LOG POC DRAFT PROSES — 28 Des 2026 WITA
+
+TAHAP 1 LOLOS
+- Browser HP in-app WebView Muse, trickle ICE stun:stun.l.google.com:19302, srflx UDP 0,111 detik, tanpa prompt approval.
+- File Solana: srflx 158ms, tanpa prompt.
+- UDP keluar VM Muse diblokir seccomp; cloud browser dua run tanpa srflx.
+
+JALUR GAGAL TAHAP 2
+- Pinggy dari VM Muse: dua tunnel waiting tidak tersambung.
+- playit agent 2.1.1 menunggu secret; secret lama terekspos harus rotasi.
+- Daytona lama bf762dae, iximiuz 6b31e137, E2B ie46i46n: preview HTTPS bukan UDP, dua gathering timeout, log listener kosong.
+- Daytona baru gc7-e4-tahap2 86875cb0 region eu: listener STUN jalan uji lokal berhasil, tunnel Pinggy di-reset egress Daytona.
+- Chat Minara menolak kredit kosong; terminal Minara langsung Connected tanpa kredit.
+
+TAHAP 2 LOLOS VIA TERMINAL MINARA
+- Listener STUN UDP 0.0.0.0:3478 PID 8251 log STUN listening udp 3478.
+- Tunnel Pinggy SSH udp@a.pinggy.io PID 8256 endpoint udp://edpdy-161-120-178-153.run.pinggy-free.link:39430 kedaluwarsa sekitar 16.17 WITA.
+- Jembatan TCP 127.0.0.1:3478 ke UDP 127.0.0.1:3478 PID 8280 melepas awalan panjang 2 byte.
+- Uji terminal ke endpoint publik: Binding Success 0x0101 dari 172.236.137.204:39430.
+- Uji HP dua kali trickle ICE stun:edpdy-161-120-178-153.run.pinggy-free.link:39430: srflx 0,260 detik udp 127.0.0.1:57312 dan 0,145 detik udp 127.0.0.1:49186, host 192.168.1.183, Done sekitar 40 detik, error 701 timeout, tanpa prompt.
+- Log Minara: 9 Binding Request baru dari uji HP, total 12 req, bridge 10 tcp, terakhir berubah 15.35 WITA. Contoh req ('127.0.0.1', 49186) 20 000100002112a4424f3459324137557078423265 resp 010100182112a442...2000080001a6a95e12a443000100080001c0227f000001.
+
+SENDER GAGAL
+- webhook.site sender-gc7-ws.html ERR_HTTP_RESPONSE_CODE_FAILURE.
+- 161.120.187.137:8080/sender.html No uri specified.
+- 161.120.187.137:8789/sender.html ERR_HTTP_RESPONSE_CODE_FAILURE.
+
+VERDICT
+Tahap 1 dan 2 lolos: paket UDP browser HP tiba di listener milik Solana tanpa prompt. Tahap 3 payload DataChannel ke peer eksternal belum terbukti. INCONCLUSIVE menuju GOLDEN, belum GOLDEN, tanpa submission.

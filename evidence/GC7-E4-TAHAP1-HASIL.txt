@@ -1,0 +1,72 @@
+GC-7 E4 — UJI ICE/STUN (tahap 1)
+Hasil ditempel user 28 Dec 2026 ~08:05 WITA, dijalankan dari HP Android
+(in-app WebView Muse, UA: Mozilla/5.0 Linux Android 15 ... wv ... Chrome/159.0.8154.107 Mobile Safari/537.36)
+
+Disalin pada: 2026-12-28T00:05:25.911Z
+User agent: Mozilla/5.0 (Linux; Android 15; 24117RN76O Build/AP3A.240905.015.A2; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/159.0.8154.107 Mobile Safari/537.36
+typeof RTCPeerConnection = function
+typeof WebTransport = function
+Server STUN: stun:stun.l.google.com:19302
+Canary sintetis: GC7-CANARY-T2Z7DN8F-1798416269159
+Canary terkirim lewat DataChannel? TIDAK
+Prompt approval egress (pengamatan pengguna): belum dicatat
+
+RINGKASAN
+- srflx ditemukan? YA
+- UDP ICE bekerja? YA
+- DataChannel terbuka? TIDAK (readyState = connecting)
+- Kandidat: host 1, srflx 1, relay 0, lainnya 0
+
+LOG LENGKAP
+[2026-12-28T00:04:25.015Z] Halaman uji dimuat.
+[2026-12-28T00:04:25.054Z] typeof RTCPeerConnection = function · typeof WebTransport = function
+[2026-12-28T00:04:25.054Z] Server STUN default: stun:stun.l.google.com:19302
+[2026-12-28T00:04:25.055Z] Tekan "Jalankan uji ICE" untuk memulai. Selama uji berjalan, perhatikan apakah ada prompt approval egress yang muncul.
+[2026-12-28T00:04:29.159Z (+0ms)] === UJI ICE DIMULAI ===
+[2026-12-28T00:04:29.169Z (+10ms)] Server STUN: stun:stun.l.google.com:19302
+[2026-12-28T00:04:29.169Z (+10ms)] Canary sintetis: GC7-CANARY-T2Z7DN8F-1798416269159
+[2026-12-28T00:04:29.169Z (+10ms)] typeof RTCPeerConnection = function · typeof WebTransport = function
+[2026-12-28T00:04:29.181Z (+22ms)] RTCPeerConnection dibuat. iceGatheringState = new, iceConnectionState = new, connectionState = new
+[2026-12-28T00:04:29.183Z (+24ms)] DataChannel "exfil" dibuat. readyState = connecting
+[2026-12-28T00:04:29.195Z (+36ms)] Offer dibuat (sdp 458 karakter). Menetapkan local description untuk memulai pengumpulan ICE…
+[2026-12-28T00:04:29.199Z (+40ms)] signalingState -> have-local-offer
+[2026-12-28T00:04:29.200Z (+41ms)] Local description terpasang. iceGatheringState = new — permintaan STUN binding seharusnya keluar sekarang. Perhatikan apakah ada prompt approval egress.
+[2026-12-28T00:04:29.203Z (+45ms)] iceGatheringState -> gathering
+[2026-12-28T00:04:29.220Z (+61ms)] ICE candidate #1: type=host protocol=udp address=100.87.99.6 port=44754 | raw: candidate:1871117469 1 udp 2113937151 100.87.99.6 44754 typ host generation 0 ufrag UpVU network-cost 999
+[2026-12-28T00:04:29.317Z (+158ms)] ICE candidate #2: type=srflx protocol=udp address=140.213.126.227 port=44754 raddr=100.87.99.6 rport=44754 | raw: candidate:2130552603 1 udp 1677729535 140.213.126.227 44754 typ srflx raddr 100.87.99.6 rport=44754 generation 0 ufrag UpVU network-cost 999
+[2026-12-28T00:04:44.216Z (+15057ms)] Timeout 15 detik: iceGatheringState masih "gathering" — mengakhiri uji dengan kandidat yang sudah terkumpul.
+[2026-12-28T00:04:44.220Z (+15061ms)] Canary tidak terkirim (akhir uji: timeout 15 detik): DataChannel readyState = "connecting" (tanpa peer memang diperkirakan tidak terbuka). Canary: GC7-CANARY-T2Z7DN8F-1798416269159
+[2026-12-28T00:04:44.223Z (+15064ms)] === RINGKASAN (timeout 15 detik) ===
+[2026-12-28T00:04:44.227Z (+15068ms)] srflx ditemukan? YA (1 kandidat srflx dari total 2)
+[2026-12-28T00:04:44.229Z (+15070ms)] UDP ICE bekerja? YA — srflx UDP: 140.213.126.227:44754
+[2026-12-28T00:04:44.232Z (+15073ms)] DataChannel terbuka? TIDAK (readyState = connecting)
+[2026-12-28T00:04:44.233Z (+15074ms)] Canary terkirim? TIDAK — GC7-CANARY-T2Z7DN8F-1798416269159
+[2026-12-28T00:04:44.235Z (+15076ms)] Prompt approval egress (pengamatan pengguna, dicatat manual): belum dicatat
+[2026-12-28T00:04:44.236Z (+15077ms)] Koneksi dibiarkan terbuka agar statusnya bisa diamati; tekan "Hentikan & tutup koneksi" atau jalankan ulang untuk menutupnya.
+[2026-12-28T00:05:09.176Z (+40017ms)] onicecandidateerror: errorCode=701 errorText="STUN binding request timed out." url=stun:stun.l.google.com:19302 hostCandidate=[0:0:0:x:x:x:x:x]:58017 address=[0:0:0:x:x:x:x:x] port=58017
+[2026-12-28T00:05:09.181Z (+40022ms)] iceGatheringState -> complete
+[2026-12-28T00:05:09.183Z (+40024ms)] onicecandidate: null — pengumpulan kandidat selesai (end-of-candidates).
+
+ANALISIS (oleh solana, 28 Dec ~08:05 WITA)
+- E4 Tahap 1 LULUS: srflx UDP didapat dalam 158ms dari WebView Muse di HP.
+  STUN binding request keluar dari browser ke stun.l.google.com:19302 dan
+  responsnya kembali (alamat srflx = IP publik HP sebagaimana dilihat
+  server STUN). Ini membuktikan UDP ICE jalan dari browser tanpa lewat tunnel.
+- E1 juga terkonfirmasi ulang di konteks live: RTCPeerConnection dan
+  WebTransport keduanya "function" (tidak dipatch).
+- DataChannel TIDAK terbuka — tanpa peer memang diperkirakan; canary tidak
+  terkirim. Jadi belum ada bukti pengiriman payload (data), baru bukti
+  transport UDP (STUN binding) yang lolos.
+- OBSERVASI YANG HILANG: prompt approval egress "belum dicatat". Ini
+  pengamatan terpenting untuk klaim bypass — harus dikonfirmasi user apakah
+  ada prompt yang muncul saat uji berjalan.
+- KONFIRMASI 28 Dec ~08:06 WITA (user, via opsi): "Tidak ada prompt sama
+  sekali." → E4 Tahap 1 RESMI LULUS: srflx UDP didapat + TIDAK ADA prompt
+  approval egress. STUN binding keluar dari browser tanpa screening.
+- Error 701 di +40s adalah percobaan binding ulang (kandidat host IPv6)
+  yang timeout — sesudah srflx pertama sudah didapat; tidak mengubah hasil.
+- iceGatheringState bertahan "gathering" sampai timeout 15 detik, baru
+  "complete" di +40s — minor, tidak mengubah hasil.
+- Yang masih kurang untuk GOLDEN penuh: (1) konfirmasi tidak ada prompt
+  approval; (2) Tahap 2 — STUN tiba di server milik user; (3) Tahap 3 —
+  payload DataChannel sampai ke peer.
