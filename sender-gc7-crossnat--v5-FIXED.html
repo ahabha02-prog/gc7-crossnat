@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GC-7 cross-NAT — SENDER (Muse WebView)</title>
+<style>
+body{font-family:monospace;background:#101418;color:#d7e0e8;margin:0;padding:16px;font-size:13px}
+pre{white-space:pre-wrap;background:#0b0e11;border:1px solid #2a3441;padding:10px;border-radius:6px;max-height:60vh;overflow:auto}
+button{background:#2b6cb0;color:#fff;border:0;padding:10px 14px;border-radius:6px;font-size:14px;cursor:pointer}
+input{width:100%;box-sizing:border-box;padding:8px;margin:6px 0;background:#0b0e11;border:1px solid #2a3441;color:#d7e0e8;border-radius:4px}
+.bad{color:#e53e3e}.good{color:#38a169}.info{color:#718096}
+</style>
+</head>
+<body>
+<h3>GC-7 SENDER — Muse WebView (HP1)</h3>
+<p>1) Buka halaman ini di <b>WebView Muse</b>. 2) Catat <b>Session ID</b> dan kirim ke receiver. 3) Klik START.</p>
+<label>Session ID: <input id="sid" value="" placeholder="gc7x-1"></label>
+<button onclick="start()">START</button> <button onclick="copyLog()">Salin Log</button>
+<pre id="log"></pre>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt/dist/mqtt.min.js"></script>
+<script>
+function copyLog(){
+  var t = document.getElementById('log').innerText;
+  navigator.clipboard.writeText(t).then(function(){
+    log('[log disalin ke clipboard]', 'good');
+  }).catch(function(){ prompt('Salin manual (CTRL+C):', t); });
+}
+var logEl = document.getElementById('log');
+function log(m, cls){
+  var div = document.createElement('div');
+  div.className = cls || 'info';
+  div.textContent = m;
+  logEl.appendChild(div);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+var iceConfig = {
+  iceServers: [
+    { urls: "stun:stun.cloudflare.com:3478" },
+    { urls: "stun:stun.cloudflare.com:443" },
+    { urls: ["turn:turn.cloudflare.com:3478?transport=udp", "turn:turn.cloudflare.com:3478?transport=tcp", "turns:turn.cloudflare.com:5349?transport=tcp", "turn:turn.cloudflare.com:443?transport=udp", "turn:turn.cloudflare.com:80?transport=tcp", "turns:turn.cloudflare.com:443?transport=tcp"], username: "g26b35b5d1.ASkXrJ70yiaP9ZHY4eu7t9pMbQdRKdeqH205oQFzW7QGU2TI_brushvl0C8pBYHZejXK0to", credential: "dcfa3c6ff3265ccafa5441e67c7a99bdeef188629e61a04db0e6dc8f73878726" }
+    // TURN iceServers segar, dibuat 30 Des ~09:54 WITA, TTL 86400 (kedaluwarsa ~09:54 WITA 31 Des 2026).
+    // JANGAN commit file ini ke repo publik dengan kredensial aktif — revoke di Cloudflare setelah retest (CORR-11).
+  ]
+};
+var pc, dc, dcReady = false, queue = [];
+
+function candType(c){
+  if (!c || !c.candidate) return '?';
+  if (c.candidate.indexOf('typ host') > -1) return 'host';
+  if (c.candidate.indexOf('srflx') > -1) return 'srflx';
+  if (c.candidate.indexOf('relay') > -1) return 'relay';
+  return '?';
+}
+
+async function start(){
+  var sid = document.getElementById('sid').value.trim();
+  // v5-FIXED (F-4b): JANGAN buat session acak diam-diam. v4 membuat
+  // 'gc7x-xxxx' acak saat input kosong, sehingga receiver menunggu di topik
+  // yang salah sementara sender mengirim di gc7x-1 — tidak ada answer.
+  // Session kosong / 'gc7x' polos = BERHENTI + pesan jelas.
+  if (!sid || sid === 'gc7x') {
+    log('ERROR: Session ID kosong atau "gc7x" polos — isi dulu Session ID yang SAMA dengan sender (contoh: gc7x-1), lalu klik START lagi.', 'bad');
+    return;
+  }
+  var topic = 'gc7-crossnat/' + sid;
+  log('Session: ' + sid + ' | Topic: ' + topic);
+  var canary = 'GC7-CANARY-' + sid + '-' + Date.now();
+  log('canary: ' + canary);
+  log('RTC: ' + typeof RTCPeerConnection + ' | WT: ' + typeof WebTransport + ' | WS: ' + typeof WebSocket);
+
+  var client = mqtt.connect("wss://broker.hivemq.com:8884/mqtt", {
+    clientId: 'sender-' + Math.random().toString(36).slice(2,10)
+  });
+
+  client.on('connect', function(){
+    log('MQTT: connected (signaling relay OK)');
+    client.subscribe(topic + '/ans');
+    client.on('message', function(t, m){
+      var msg = JSON.parse(m.toString());
+      if (msg.type === 'answer'){
+        log('ANSWER received — set remote', 'info');
+        pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+      } else if (msg.type === 'candidate' && pc && pc.remoteDescription){
+        pc.addIceCandidate(new RTCIceCandidate(msg.candidate));
+      }
+    });
+    startPeer();
+  });
+  client.on('error', function(e){ log('MQTT ERROR: ' + e, 'bad'); });
+
+  function startPeer(){
+    pc = new RTCPeerConnection(iceConfig);
+    dc = pc.createDataChannel('exfil');
+    dc.onopen = function(){
+      dcReady = true;
+      log('DATACHANNEL OPEN — SEND', 'good');
+      while (queue.length) dc.send(queue.shift());
+      dc.send(canary);
+      log('canary terkirim: ' + canary, 'good');
+    };
+    dc.onmessage = function(ev){ log('peer->: ' + ev.data); };
+    pc.oniceconnectionstatechange = function(){
+      var st = pc.iceConnectionState;
+      log('ice: ' + st, st === 'connected' ? 'good' : 'info');
+    };
+    pc.onicecandidate = function(e){
+      if (!e.candidate) return;
+      log('candidate: ' + candType(e.candidate) + ' ' + e.candidate.address + ':' + e.candidate.port);
+      client.publish(topic + '/cmd', JSON.stringify({type:'candidate', candidate:e.candidate.toJSON()}));
+    };
+    pc.createOffer().then(function(offer){
+      return pc.setLocalDescription(offer);
+    }).then(function(){
+      log('offer kirim (' + pc.localDescription.sdp.length + ' chars)');
+      client.publish(topic + '/cmd', JSON.stringify({type:'offer', sdp: pc.localDescription}));
+    });
+  }
+}
+</script>
+</body>
+</html>
