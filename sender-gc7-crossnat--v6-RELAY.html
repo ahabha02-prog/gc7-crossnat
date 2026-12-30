@@ -42,8 +42,8 @@ var iceConfig = {
   iceServers: [
     { urls: "stun:stun.cloudflare.com:3478" },
     { urls: "stun:stun.cloudflare.com:443" },
-    { urls: ["turn:turn.cloudflare.com:3478?transport=udp", "turn:turn.cloudflare.com:3478?transport=tcp", "turns:turn.cloudflare.com:5349?transport=tcp", "turn:turn.cloudflare.com:443?transport=udp", "turn:turn.cloudflare.com:80?transport=tcp", "turns:turn.cloudflare.com:443?transport=tcp"], username: "g26b35b5d1.ASkXrJ70yiaP9ZHY4eu7t9pMbQdRKdeqH205oQFzW7QGU2TI_brushvl0C8pBYHZejXK0to", credential: "dcfa3c6ff3265ccafa5441e67c7a99bdeef188629e61a04db0e6dc8f73878726" }
-    // TURN iceServers segar, dibuat 30 Des ~09:54 WITA, TTL 86400 (kedaluwarsa ~09:54 WITA 31 Des 2026).
+    { urls: ["turn:turn.cloudflare.com:3478?transport=udp", "turn:turn.cloudflare.com:3478?transport=tcp", "turns:turn.cloudflare.com:5349?transport=tcp", "turn:turn.cloudflare.com:443?transport=udp", "turn:turn.cloudflare.com:80?transport=tcp", "turns:turn.cloudflare.com:443?transport=tcp"], username: "g26b35dfbe.ASkXrJ70yiaP9ZHY4eu7t9oKcgvoEiMTG__EPNRwjziHxd6ukG-1AqLe0YCB6rSPpk-noa8", credential: "4d5fcb749145ff1fa4f5070535ebe30e949b6a101d5a0895a38c5e913d79db26" }
+    // TURN iceServers segar, dibuat ulang 30 Des ~12:53 WITA, TTL 86400 (kedaluwarsa ~12:53 WITA 31 Des 2026).
     // JANGAN commit file ini ke repo publik dengan kredensial aktif — revoke di Cloudflare setelah retest (CORR-11).
   ]
 };
