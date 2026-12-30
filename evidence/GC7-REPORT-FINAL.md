@@ -106,6 +106,15 @@ The reporter attests that no egress approval prompt appeared in the Muse app dur
 - External: public search engines were unreachable/timeout from the reporter's VM at check time; the authoritative duplicate determination is the program's resolved-issues list and the triager at submission time.
 - Result: **no duplicate found internally; external status to be confirmed at submission.**
 
+## Stored-data read: specifically tested, NEGATIVE (30 Dec 2026)
+The natural triage question for this finding is "can the artifact also read stored Muse data?". It was explicitly tested and found clean, via a dedicated read-only test Space (`space-data-probe-2`, share-link guest context, canary `CANARY-RAHASIA-ebc65777629f005e23d03afd` placed only in the victim account's stored data):
+- **Stage A (per-viewer injection):** DOM/globals/localStorage/sessionStorage/cookie captured from share-guest (isOwner:false) and owner (isOwner:true) contexts — byte-clean, no personal content, no canary; storage empty.
+- **Stage B (inbound postMessage):** 10s cold-open listener — 0 messages received.
+- **Stage C (shared cache/SW/IndexedDB):** all empty on the artifact origin.
+- **Stage D (generation-time embedding):** Space built with a private-content reference contains no literal private content in served source (tested independently).
+- **Server boundary:** the action server's viewer identity is accurate (owner vs share-guest), and its DB exposes only space infrastructure tables (`__drizzle_migrations`, `__hatch_shared_*`, `_cf_KV`), blobs empty, no declared privileged contracts.
+- Verdict: **the storage-read vector is not exploitable from an artifact; the data-access boundary holds.** Evidence: `GC7-EXT-STORED-DATA-RESULTS.md`.
+
 ## Remediation (suggested)
 - Patch `globalThis.WebTransport` and `globalThis.RTCPeerConnection` in the prelude (or deny them in artifact bundles): funnel connection establishment through the tunnel / refuse when no grant.
 - Extend `ast-rewrite`/`script-scan` to reject `WebTransport`/`RTCPeerConnection`/`RTCDataChannel` usage in artifact code.
