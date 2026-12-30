@@ -69,6 +69,7 @@ async function start(){
   }
   var topic = 'gc7-crossnat/' + sid;
   log('Session: ' + sid + ' | Topic: ' + topic);
+  log('VARIAN: v6-RELAY — relay-only ICE (iceTransportPolicy: relay)');
   var canary = 'GC7-CANARY-' + sid + '-' + Date.now();
   log('canary: ' + canary);
   log('RTC: ' + typeof RTCPeerConnection + ' | WT: ' + typeof WebTransport + ' | WS: ' + typeof WebSocket);
